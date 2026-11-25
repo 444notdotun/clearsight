@@ -18,6 +18,7 @@ import dev.clearsight.bank.BankCreditRepository;
 import dev.clearsight.money.Kobo;
 import dev.clearsight.order.OrderRepository;
 import dev.clearsight.order.PollTransition;
+import dev.clearsight.pairing.DeviceSessions;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -28,6 +29,7 @@ public class SandboxController {
     private final OrderRepository orders;
     private final BankCreditRepository credits;
     private final BankAlertService alerts;
+    private final DeviceSessions sessions;
     private final Clock clock;
 
     public SandboxController(
@@ -35,11 +37,13 @@ public class SandboxController {
             OrderRepository orders,
             BankCreditRepository credits,
             BankAlertService alerts,
+            DeviceSessions sessions,
             Clock clock) {
         this.sandboxes = sandboxes;
         this.orders = orders;
         this.credits = credits;
         this.alerts = alerts;
+        this.sessions = sessions;
         this.clock = clock;
     }
 
@@ -83,7 +87,7 @@ public class SandboxController {
         body.put("orders", projected);
         body.put("chat", List.of());
         body.put("unboundCredits", unbound);
-        body.put("glassesPaired", false);
+        body.put("glassesPaired", sessions.hasLive(id));
         body.put("expiresAt", sandbox.expiresAt());
         return body;
     }

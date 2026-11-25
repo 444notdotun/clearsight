@@ -3,6 +3,7 @@ package dev.clearsight.bybit;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -16,9 +17,22 @@ import dev.clearsight.sandbox.DemoFixtures;
 public class MockBybitRepository {
 
     private final JdbcClient jdbc;
+    private final AtomicInteger finishAttempts = new AtomicInteger();
 
     public MockBybitRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public void noteFinishAttempt() {
+        finishAttempts.incrementAndGet();
+    }
+
+    public int finishAttempts() {
+        return finishAttempts.get();
+    }
+
+    public void resetFinishAttempts() {
+        finishAttempts.set(0);
     }
 
     public record MockOrder(

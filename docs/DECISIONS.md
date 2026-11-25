@@ -32,9 +32,19 @@ Ran `tools/sim-e2e/probe.mjs` against `@evenrealities/evenhub-simulator@0.9.5` w
 | DOUBLE_CLICK | sysEvent | DOUBLE_CLICK_EVENT | TOUCH_EVENT_FROM_GLASSES_R |
 <!-- probe:end -->
 
+## S05 and S06
+
+Pairing codes are stored as HMAC-SHA256. The session token is kept in plaintext only until the glasses poll that returns PAIRED, then that column is cleared. The operator and the glasses are different clients, so the token has to sit somewhere for that one poll. A second pairing revokes the previous session. Wrong-code rows are committed on their own, because a rejected confirm rolls back its request transaction.
+
+The glasses listen for click, swipe, and long press the way the probe recorded them. A click is a sys event with a null type. Swipes are scroll events on the capturing text container. Long press start and release are accepted from text, list, and sys events and de-duplicated. A double press cancels a confirm or exits. Two separate single presses are the confirm, which is what AC-49 requires.
+
+Screen lines are capped at 29 characters and 139 characters per screen, inside the 30 and 180 limits. Blocked headers read BLOCKED so the longest fixture name still fits. Screen ids follow the UX table (S4, S5, S8), and amounts are written as NGN. `screenVersion` belongs to the focused order. An event on another order does not change it, so a hold in progress does not go stale.
+
+The poller leaves RELEASING and RELEASE_FAILED untouched. Otherwise a finish that has already moved the mock order to status 50 would be projected back to awaiting payment before the release could record RELEASED. Finish is called once, from the gesture, and a timeout re-reads the order instead of calling finish again. `POST /sandboxes/{id}/orders/{orderId}/release` is still only the earlier pre-check and does not call finish. The 3 second screen-update budget is logged and is not a build gate. `setLocalStorage` is used for the session token; the probe already showed it does not survive a new simulator process.
+
 ## S03 and S04
 
-Bank alerts are signed as HMAC-SHA512 over `timestamp + "." + raw body`, with header `Paystack-Signature: t=<epoch>,v1=<key id>:<hex>`. The live webhook also requires the timestamp within 300 seconds. The seeded 4790 credit is signed at its original paid_at, and re-verification checks the HMAC without that window. Reference uniqueness is per sandbox, so each sandbox can carry `SIM_4790_SEED01`. A later credit can refer to an order that already has a flagged credit; that is how a wrong-name credit stays on record when a correct one clears the order. Name scores compare tokens in both directions. An initial scores 0.85, which is what makes `A. O. KEHINDE` 0.900 and `EZE NGOZI A.` 0.950. The 60-pair fixture logged 60/60 and is not a merge gate. A release attempt refuses anything that is not SAFE with Bybit status 20. It does not call Bybit finish; that call belongs to the later release slice. The poller treats Bybit status 50 on an open order as released outside Clearsight, and status 40 or 30 as closed.
+Bank alerts are signed as HMAC-SHA512 over `timestamp + "." + raw body`, with header `Paystack-Signature: t=<epoch>,v1=<key id>:<hex>`. The live webhook also requires the timestamp within 300 seconds. The seeded 4790 credit is signed at its original paid_at, and re-verification checks the HMAC without that window. Reference uniqueness is per sandbox, so each sandbox can carry `SIM_4790_SEED01`. A later credit can refer to an order that already has a flagged credit; that is how a wrong-name credit stays on record when a correct one clears the order. Name scores compare tokens in both directions. An initial scores 0.85, which is what makes `A. O. KEHINDE` 0.900 and `EZE NGOZI A.` 0.950. The 60-pair fixture logged 60/60 and is not a merge gate. A release attempt on the sandbox endpoint refuses anything that is not SAFE with Bybit status 20. That endpoint still does not call Bybit finish. The gesture in S06 does. The poller treats Bybit status 50 on an open order as released outside Clearsight, and status 40 or 30 as closed.
 
 ## S02
 

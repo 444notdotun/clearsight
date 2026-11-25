@@ -12,6 +12,7 @@ public final class PollTransition {
     public static final String RELEASED = "RELEASED";
     public static final String RELEASED_EXTERNALLY = "RELEASED_EXTERNALLY";
     public static final String RELEASING = "RELEASING";
+    public static final String RELEASE_FAILED = "RELEASE_FAILED";
     public static final String AMOUNT_UNPARSEABLE = "AMOUNT_UNPARSEABLE";
 
     private PollTransition() {
@@ -22,6 +23,9 @@ public final class PollTransition {
 
     public static Decision project(String currentState, boolean amountOk, int bybitStatus) {
         if (RELEASED.equals(currentState) || RELEASED_EXTERNALLY.equals(currentState) || CLOSED.equals(currentState)) {
+            return new Decision(currentState, null, false);
+        }
+        if (RELEASING.equals(currentState) || RELEASE_FAILED.equals(currentState)) {
             return new Decision(currentState, null, false);
         }
         if (!amountOk && (currentState == null || AWAITING_PAYMENT.equals(currentState) || BUYER_MARKED_PAID.equals(currentState))) {

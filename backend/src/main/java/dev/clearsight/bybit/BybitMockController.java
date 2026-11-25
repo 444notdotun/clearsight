@@ -51,6 +51,7 @@ public class BybitMockController {
     public Map<String, Object> finish(HttpServletRequest request, @RequestBody JsonNode body) {
         String sandboxId = sandbox(request);
         String orderId = text(body, "orderId");
+        orders.noteFinishAttempt();
         return orders.find(sandboxId, orderId).map(order -> {
             if (order.status() == 20) {
                 orders.updateStatus(sandboxId, orderId, 50);

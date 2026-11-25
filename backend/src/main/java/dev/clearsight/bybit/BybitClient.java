@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.context.WebServerApplicationContext;
@@ -24,6 +25,7 @@ public class BybitClient {
     private final WebServerApplicationContext server;
     private final String configuredBaseUrl;
     private final HttpClient http;
+    private final AtomicBoolean timeoutAfterSuccess = new AtomicBoolean();
 
     public BybitClient(
             BybitSigner signer,
@@ -61,6 +63,27 @@ public class BybitClient {
                 result.path("buyerRealName").asText(),
                 result.path("sellerRealName").asText(),
                 Instant.ofEpochMilli(Long.parseLong(result.path("createDate").asText())));
+    }
+
+    public void finish(String sandboxId, String orderId) {
+        post(sandboxId, "/v5/p2p/order/finish", "{\"orderId\":\"" + orderId + "\"}");
+        if (timeoutAfterSuccess.getAndSet(false)) {
+            throw new FinishTimeoutException();
+        }
+    }
+
+    public void timeoutAfterNextFinish() {
+        timeoutAfterSuccess.set(true);
+    }
+
+    public void sendMessage(String sandboxId, String orderId, String msgUuid, String message) {
+        String body = "{\"orderId\":\"" + escape(orderId) + "\",\"contentType\":\"str\",\"msgUuid\":\""
+                + escape(msgUuid) + "\",\"message\":\"" + escape(message) + "\"}";
+        post(sandboxId, "/v5/p2p/order/message/send", body);
+    }
+
+    private static String escape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private JsonNode post(String sandboxId, String path, String body) {

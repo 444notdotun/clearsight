@@ -44,6 +44,14 @@ class PollTransitionTest {
     }
 
     @Test
+    void releasingSurvivesACompletedBybitStatus() {
+        assertThat(PollTransition.project(PollTransition.RELEASING, true, 50).changed()).isFalse();
+        assertThat(PollTransition.project(PollTransition.RELEASE_FAILED, true, 20).changed()).isFalse();
+        assertThat(PollTransition.project(PollTransition.SAFE, true, 50).state())
+                .isEqualTo(PollTransition.RELEASED_EXTERNALLY);
+    }
+
+    @Test
     void backoffGrowsAndCaps() {
         assertThat(OrderPoller.backoff(1)).hasSeconds(2);
         assertThat(OrderPoller.backoff(2)).hasSeconds(4);

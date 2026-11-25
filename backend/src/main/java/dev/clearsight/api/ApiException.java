@@ -68,6 +68,46 @@ public final class ApiException extends RuntimeException {
                 field, null);
     }
 
+    public static ApiException pairingExpired() {
+        return new ApiException(HttpStatus.GONE, "PAIRING_EXPIRED", "Pairing expired",
+                "The code has expired.", null);
+    }
+
+    public static ApiException pairingLocked(int retryAfterSeconds) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "PAIRING_LOCKED", "Pairing locked",
+                "Too many wrong codes.", retryAfterSeconds);
+    }
+
+    public static ApiException pairingNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "PAIRING_NOT_FOUND", "Pairing not found",
+                "No matching code.", null);
+    }
+
+    public static ApiException pairingCapacity() {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAIRING_CAPACITY", "Pairing capacity",
+                "Too many pending codes.", 30);
+    }
+
+    public static ApiException sessionRevoked() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "SESSION_REVOKED", "Session revoked",
+                "This glasses session was replaced.", null);
+    }
+
+    public static ApiException holdTooShort(long heldMs) {
+        return new ApiException(HttpStatus.CONFLICT, "HOLD_TOO_SHORT", "Hold too short",
+                "Held " + heldMs + " ms; 2000 ms required.", null);
+    }
+
+    public static ApiException staleScreen() {
+        return new ApiException(HttpStatus.CONFLICT, "STALE_SCREEN", "Stale screen",
+                "The order changed. Look again.", null);
+    }
+
+    public static ApiException confirmExpired() {
+        return new ApiException(HttpStatus.CONFLICT, "CONFIRM_EXPIRED", "Confirm expired",
+                "The confirm window closed.", null);
+    }
+
     public HttpStatus status() {
         return status;
     }

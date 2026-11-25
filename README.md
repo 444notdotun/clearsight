@@ -2,7 +2,9 @@
 
 Clearsight is a solo entry for DoraHacks Heads Up: Even Realities (Track 03, Exchanges & Stocks). It puts one check on Even G2 glasses: a verdict for a Bybit P2P order, release locked until a simulated bank credit passes, then a one-gesture release and an evidence pack.
 
-This repository currently contains S01 through S04: the walking skeleton, sandboxes and the signed Bybit mock, the simulated bank webhook and rules, and the order state machine. Every exchange and bank path is simulated. Clearsight never holds funds and does not call Bybit or a real bank.
+This repository currently contains S01 through S06: the walking skeleton, sandboxes and the signed Bybit mock, the simulated bank webhook and rules, the order state machine, glasses pairing and screens, and the one-gesture release with its audit chain. Every exchange and bank path is simulated. Clearsight never holds funds and does not call Bybit or a real bank.
+
+The glasses app asks `POST /api/v1/pair/start` for a 6-digit code, then polls until the sandbox page submits that code. The session token is delivered once. After that the app polls `GET /api/v1/screen` and posts gestures to `POST /api/v1/input`. A safe order releases on a 2 second hold or on two separate presses. Double press cancels a confirm, and exits when nothing is armed.
 
 `POST /api/v1/sandboxes` returns a demo seller and a one-time `sbt_` token. The mock lives at `/bybit-mock` and only accepts calls signed with a secret derived for that sandbox.
 

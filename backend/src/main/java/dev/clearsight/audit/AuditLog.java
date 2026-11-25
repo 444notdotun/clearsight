@@ -61,8 +61,8 @@ public class AuditLog {
         entry.put("seq", seq);
         String hash = sha256(prev + canonical(entry));
         jdbc.sql("""
-                insert into audit_log (sandbox_id, order_id, seq, at, actor, event, data, prev_hash, hash)
-                values (:sandboxId, :orderId, :seq, :at, :actor, :event, cast(:data as jsonb), :prev, :hash)
+                insert into audit_log (sandbox_id, order_id, seq, at, actor, event, data, prev_hash, hash, at_iso)
+                values (:sandboxId, :orderId, :seq, :at, :actor, :event, cast(:data as jsonb), :prev, :hash, :atIso)
                 """)
                 .param("sandboxId", sandboxId)
                 .param("orderId", orderId)
@@ -73,7 +73,72 @@ public class AuditLog {
                 .param("data", data.toString())
                 .param("prev", prev)
                 .param("hash", hash)
+                .param("atIso", at)
                 .update();
+    }
+
+    public Check verify(String sandboxId, String orderId) {
+        List<Row> rows = jdbc.sql("""
+                select seq, actor, event, data::text as data, prev_hash, hash, at_iso
+                from audit_log
+                where sandbox_id = :sandboxId and order_id = :orderId
+                order by seq
+                """)
+                .param("sandboxId", sandboxId)
+                .param("orderId", orderId)
+                .query((rs, row) -> new Row(
+                        rs.getLong("seq"),
+                        rs.getString("actor"),
+                        rs.getString("event"),
+                        rs.getString("data"),
+                        rs.getString("prev_hash"),
+                        rs.getString("hash"),
+                        rs.getString("at_iso")))
+                .list();
+        String prev = GENESIS;
+        long expected = 1;
+        for (Row row : rows) {
+            if (row.seq() != expected || row.atIso() == null || !prev.equals(row.prevHash())) {
+                return Check.broken(row.seq(), rows.size());
+            }
+            ObjectNode entry = json.createObjectNode();
+            entry.put("actor", row.actor());
+            entry.put("at", row.atIso());
+            entry.set("data", read(row.data()));
+            entry.put("event", row.event());
+            entry.put("orderId", orderId);
+            entry.put("prevHash", row.prevHash());
+            entry.put("sandboxId", sandboxId);
+            entry.put("seq", row.seq());
+            String hash = sha256(prev + canonical(entry));
+            if (!hash.equals(row.hash())) {
+                return Check.broken(row.seq(), rows.size());
+            }
+            prev = row.hash();
+            expected++;
+        }
+        return Check.ok(rows.size(), rows.isEmpty() ? GENESIS : prev);
+    }
+
+    private JsonNode read(String data) {
+        try {
+            return json.readTree(data);
+        } catch (Exception ex) {
+            return json.createObjectNode();
+        }
+    }
+
+    public record Check(boolean valid, int entries, String headHash, Long firstBadSeq) {
+        static Check ok(int entries, String headHash) {
+            return new Check(true, entries, headHash, null);
+        }
+
+        static Check broken(long seq, int entries) {
+            return new Check(false, entries, null, seq);
+        }
+    }
+
+    private record Row(long seq, String actor, String event, String data, String prevHash, String hash, String atIso) {
     }
 
     public int count(String sandboxId, String orderId, String event) {
