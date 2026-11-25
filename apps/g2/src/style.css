@@ -1,0 +1,31 @@
+:root {
+  color: #e7efe4;
+  background: #121814;
+  font-family: "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+
+.mark {
+  margin: 0;
+  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+}
+
+h1 {
+  margin: 0.4rem 0 0.8rem;
+  font-size: 1.8rem;
+}
+
+#status {
+  color: #b7c9b4;
+}

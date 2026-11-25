@@ -1,0 +1,42 @@
+# Render Blueprint. Connect this file yourself. Enter every secret in the dashboard.
+# Secret values are not stored in this file.
+services:
+  - type: web
+    name: clearsight
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: API_KEY_PEPPER
+        sync: false
+      - key: IP_SALT
+        sync: false
+      - key: BANK_WEBHOOK_SIGNING_SECRET
+        sync: false
+      - key: BYBIT_MOCK_MASTER_SECRET
+        sync: false
+      - key: BANK_WEBHOOK_KEY_ID
+        value: whk_demo1
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: clearsight-db
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: clearsight-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: clearsight-db
+          property: password
+
+databases:
+  - name: clearsight-db
+    plan: free
+    databaseName: clearsight
+    user: clearsight
+    postgresMajorVersion: "16"

@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: clearsight
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/clearsight}
+    username: ${SPRING_DATASOURCE_USERNAME:clearsight}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-stacktrace: never
+    include-exception: false
+    include-message: never
+    whitelabel:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: false
+
+info:
+  app:
+    name: clearsight
+    slice: S01

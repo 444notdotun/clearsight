@@ -1,0 +1,22 @@
+{
+  "package_id": "dev.clearsight.g2",
+  "name": "Clearsight",
+  "version": "0.1.0",
+  "edition": "202601",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Polls the Clearsight sandbox for the order verdict and sends the seller's release or notice.",
+      "whitelist": [
+        "http://127.0.0.1:18080",
+        "http://localhost:18080",
+        "http://127.0.0.1:8080",
+        "http://localhost:8080",
+        "https://clearsight.onrender.com"
+      ]
+    }
+  ],
+  "supported_languages": ["en"]
+}

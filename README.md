@@ -1,3 +1,55 @@
-# New repo
+# Clearsight
 
-This repo was created by a Cursor cloud agent.
+Clearsight is a solo entry for DoraHacks Heads Up: Even Realities (Track 03, Exchanges & Stocks). It puts one check on Even G2 glasses: a verdict for a Bybit P2P order, release locked until a simulated bank credit passes, then a one-gesture release and an evidence pack.
+
+This repository currently contains slice S01, the walking skeleton: a Spring Boot API with a Postgres baseline, and the G2 app shell. Every exchange and bank path is simulated. Clearsight never holds funds and does not call Bybit or a real bank.
+
+## Run locally
+
+Requirements: Java 21, Docker, Node.js 22.
+
+1. Copy `.env.example` to `.env`.
+2. Generate a value of at least 32 characters for each secret below (`openssl rand -hex 32`). For Compose, `SPRING_DATASOURCE_PASSWORD` is the same value as `POSTGRES_PASSWORD`.
+3. Start the stack:
+
+```
+docker compose up --build
+```
+
+4. Open [http://127.0.0.1:18080/actuator/health](http://127.0.0.1:18080/actuator/health). A healthy process returns `{"status":"UP"}`.
+
+Backend tests use Testcontainers Postgres 16:
+
+```
+cd backend && ./mvnw -B verify
+```
+
+G2 app (Vite). The dev server listens on port 43123:
+
+```
+cd apps/g2 && npm install && npm run dev
+```
+
+Point the Even Hub simulator at that URL. In probe mode, open `/?probe=1` and run `node tools/sim-e2e/probe.mjs`. Findings go in `docs/DECISIONS.md`.
+
+The spec is `docs/PRD.md`.
+
+## Environment variables
+
+| Name | Role |
+| --- | --- |
+| `API_KEY_PEPPER` | Secret. At least 32 characters. You generate it. |
+| `IP_SALT` | Secret. At least 32 characters. You generate it. |
+| `BANK_WEBHOOK_SIGNING_SECRET` | Secret. At least 32 characters. You generate it. |
+| `BYBIT_MOCK_MASTER_SECRET` | Secret. At least 32 characters. You generate it. |
+| `POSTGRES_PASSWORD` | Secret. At least 32 characters. Compose refuses to start without it. |
+| `SPRING_DATASOURCE_PASSWORD` | Secret. At least 32 characters. Locally the same value as `POSTGRES_PASSWORD`. |
+| `SPRING_DATASOURCE_URL` | JDBC URL. Compose sets it. Render's postgres URL is rewritten to JDBC at boot. |
+| `SPRING_DATASOURCE_USERNAME` | Database user. Default `clearsight`. |
+| `BANK_WEBHOOK_KEY_ID` | Key id, not a secret. Example `whk_demo1`. |
+| `TRUST_PROXY` | `true` on Render. |
+| `PORT` | HTTP port. Default `8080`. Render sets this. |
+| `SELF_BASE_URL` | Loopback base for self-calls. Default `http://127.0.0.1:$PORT`. |
+| `BYBIT_BASE_URL` | Loopback mock. Default `http://127.0.0.1:$PORT/bybit-mock`. |
+
+No secret values belong in the repo, the README, or CI. CI generates throwaway values when it runs the tests.
