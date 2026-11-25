@@ -13,12 +13,24 @@ public final class Hmacs {
     }
 
     public static String sha256Hex(String secret, String message) {
+        return macHex("HmacSHA256", secret, message.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static String sha256Hex(String secret, byte[] message) {
+        return macHex("HmacSHA256", secret, message);
+    }
+
+    public static String sha512Hex(String secret, byte[] message) {
+        return macHex("HmacSHA512", secret, message);
+    }
+
+    private static String macHex(String algorithm, String secret, byte[] message) {
         try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return HexFormat.of().formatHex(mac.doFinal(message.getBytes(StandardCharsets.UTF_8)));
+            Mac mac = Mac.getInstance(algorithm);
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), algorithm));
+            return HexFormat.of().formatHex(mac.doFinal(message));
         } catch (Exception ex) {
-            throw new IllegalStateException("HMAC-SHA256 is not available");
+            throw new IllegalStateException("HMAC is not available");
         }
     }
 

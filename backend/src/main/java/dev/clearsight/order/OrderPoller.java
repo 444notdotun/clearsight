@@ -3,6 +3,8 @@ package dev.clearsight.order;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,7 +41,9 @@ public class OrderPoller {
     public void poll(String sandboxId) {
         Instant now = clock.instant();
         try {
+            Set<String> seen = new HashSet<>();
             for (BybitClient.ListedOrder listed : bybit.list(sandboxId)) {
+                seen.add(listed.id());
                 String previousAmount = orders.rawAmount(sandboxId, listed.id()).orElse(null);
                 OrderRepository.Projection current = orders.find(sandboxId, listed.id()).orElse(null);
                 boolean changed = current == null
@@ -49,6 +53,12 @@ public class OrderPoller {
                 if (changed) {
                     orders.project(sandboxId, bybit.info(sandboxId, listed.id()));
                     log.info("order projected sandbox={} order={} bybitStatus={}", sandboxId, listed.id(), listed.status());
+                }
+            }
+            for (String orderId : orders.pollableIds(sandboxId)) {
+                if (!seen.contains(orderId)) {
+                    orders.project(sandboxId, bybit.info(sandboxId, orderId));
+                    log.info("order refreshed sandbox={} order={}", sandboxId, orderId);
                 }
             }
             sandboxes.schedulePoll(sandboxId, now.plusSeconds(2), 0, false);

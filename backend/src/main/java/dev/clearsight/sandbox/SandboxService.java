@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.clearsight.api.ApiException;
+import dev.clearsight.bank.HistoricalCreditSeeder;
 import dev.clearsight.bybit.MockBybitRepository;
 import dev.clearsight.crypto.Hmacs;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,7 @@ public class SandboxService {
 
     private final SandboxRepository sandboxes;
     private final MockBybitRepository mockOrders;
+    private final HistoricalCreditSeeder historicalCredits;
     private final SandboxRateLimiter rateLimiter;
     private final SecureRandom random = new SecureRandom();
     private final String pepper;
@@ -33,12 +35,14 @@ public class SandboxService {
     public SandboxService(
             SandboxRepository sandboxes,
             MockBybitRepository mockOrders,
+            HistoricalCreditSeeder historicalCredits,
             SandboxRateLimiter rateLimiter,
             @Value("${API_KEY_PEPPER}") String pepper,
             @Value("${IP_SALT}") String ipSalt,
             @Value("${clearsight.trust-proxy:false}") boolean trustProxy) {
         this.sandboxes = sandboxes;
         this.mockOrders = mockOrders;
+        this.historicalCredits = historicalCredits;
         this.rateLimiter = rateLimiter;
         this.pepper = pepper;
         this.ipSalt = ipSalt;
@@ -78,6 +82,7 @@ public class SandboxService {
                 mockOrders.seedReleasedProjection(id, fixture);
             }
         }
+        historicalCredits.seed(id);
         return new Created(id, token, expiresAt);
     }
 

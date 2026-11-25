@@ -359,7 +359,14 @@ class SandboxBybitTest {
 
         JsonNode projected = awaitState(id, created.get("sandboxToken").asText(), "1900000000000004821", "BUYER_MARKED_PAID");
         assertThat(projected.get("bybitStatus").asInt()).isEqualTo(20);
-        assertThat(creditCount(id)).isZero();
+        Long bound = jdbc.sql("""
+                select count(*) from bank_credits
+                where sandbox_id = :id and bound_order_id = '1900000000000004821'
+                """)
+                .param("id", id)
+                .query(Long.class)
+                .single();
+        assertThat(bound).isZero();
     }
 
     private JsonNode create(String ip) throws Exception {

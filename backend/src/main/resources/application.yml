@@ -40,4 +40,4 @@ management:
 info:
   app:
     name: clearsight
-    slice: S02
+    slice: S04

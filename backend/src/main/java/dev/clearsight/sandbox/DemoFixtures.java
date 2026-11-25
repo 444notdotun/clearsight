@@ -11,6 +11,10 @@ public final class DemoFixtures {
 
     public static final String SELLER = "DEMO SELLER";
     public static final Instant ORDER_4790_CREATED = Instant.parse("2026-11-24T09:15:00Z");
+    public static final Instant ORDER_4790_PAID_AT = Instant.parse("2026-11-24T09:20:00Z");
+    public static final String ORDER_4790_REFERENCE = "SIM_4790_SEED01";
+    public static final String ORDER_4790_SESSION = "100004261124092000000000000790";
+    public static final String ORDER_4790 = "1900000000000004790";
 
     private DemoFixtures() {
     }

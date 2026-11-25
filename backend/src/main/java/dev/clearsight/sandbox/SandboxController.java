@@ -13,8 +13,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.clearsight.bank.BankAlertService;
+import dev.clearsight.bank.BankCreditRepository;
 import dev.clearsight.money.Kobo;
 import dev.clearsight.order.OrderRepository;
+import dev.clearsight.order.PollTransition;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -23,11 +26,20 @@ public class SandboxController {
 
     private final SandboxService sandboxes;
     private final OrderRepository orders;
+    private final BankCreditRepository credits;
+    private final BankAlertService alerts;
     private final Clock clock;
 
-    public SandboxController(SandboxService sandboxes, OrderRepository orders, Clock clock) {
+    public SandboxController(
+            SandboxService sandboxes,
+            OrderRepository orders,
+            BankCreditRepository credits,
+            BankAlertService alerts,
+            Clock clock) {
         this.sandboxes = sandboxes;
         this.orders = orders;
+        this.credits = credits;
+        this.alerts = alerts;
         this.clock = clock;
     }
 
@@ -53,15 +65,56 @@ public class SandboxController {
             row.put("bybitStatus", order.bybitStatus());
             row.put("state", order.state());
             row.put("reason", order.reason());
+            row.put("nameScore", order.nameScore());
+            row.put("inRotation", PollTransition.inRotation(order.state()));
+            row.put("screen", PollTransition.screen(order.state()));
+            return row;
+        }).toList();
+        List<Map<String, Object>> unbound = credits.unbound(id).stream().map(credit -> {
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("reference", credit.reference());
+            row.put("amountKobo", credit.amountKobo());
+            row.put("senderName", credit.senderName());
+            row.put("paidAt", credit.paidAt());
+            row.put("demo", true);
             return row;
         }).toList();
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put("orders", projected);
         body.put("chat", List.of());
-        body.put("unboundCredits", List.of());
+        body.put("unboundCredits", unbound);
         body.put("glassesPaired", false);
         body.put("expiresAt", sandbox.expiresAt());
         return body;
+    }
+
+    @PostMapping("/sandboxes/{id}/bank-credits")
+    public ResponseEntity<Map<String, Object>> bankCredit(
+            HttpServletRequest request, @PathVariable String id, @RequestBody Map<String, Object> body) {
+        sandboxes.require(request, id, clock.instant());
+        Long amount = body.get("amountKobo") instanceof Number number ? number.longValue() : null;
+        Map<String, Object> result = alerts.send(
+                id,
+                string(body.get("senderName")),
+                amount,
+                string(body.get("narration")),
+                string(body.get("resendOfReference")));
+        return ResponseEntity.accepted().body(result);
+    }
+
+    @PostMapping("/sandboxes/{id}/orders/{orderId}/release")
+    public ResponseEntity<Map<String, Object>> release(
+            HttpServletRequest request, @PathVariable String id, @PathVariable String orderId) {
+        sandboxes.require(request, id, clock.instant());
+        OrderRepository.Projection order = orders.find(id, orderId).orElseThrow(dev.clearsight.api.ApiException::sandboxNotFound);
+        if (!"SAFE".equals(order.state()) || order.bybitStatus() != 20) {
+            throw dev.clearsight.api.ApiException.notReleasable();
+        }
+        return ResponseEntity.accepted().body(Map.of("releasable", true, "finishCalled", false));
+    }
+
+    private static String string(Object value) {
+        return value == null ? null : value.toString();
     }
 
     @PostMapping("/sandboxes/{id}/orders")

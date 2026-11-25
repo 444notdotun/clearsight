@@ -129,6 +129,19 @@ public class SandboxRepository {
                 .single();
     }
 
+    public void lockRelease(String id) {
+        jdbc.sql("update sandboxes set release_locked = true where id = :id")
+                .param("id", id)
+                .update();
+    }
+
+    public boolean releaseLocked(String id) {
+        return jdbc.sql("select release_locked from sandboxes where id = :id")
+                .param("id", id)
+                .query(Boolean.class)
+                .single();
+    }
+
     public int deleteExpired(Instant now) {
         return jdbc.sql("delete from sandboxes where expires_at <= :now")
                 .param("now", SqlTime.offset(now))

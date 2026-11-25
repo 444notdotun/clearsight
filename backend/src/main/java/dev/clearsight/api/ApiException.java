@@ -39,6 +39,25 @@ public final class ApiException extends RuntimeException {
                 "Too many active sandboxes.", retryAfterSeconds);
     }
 
+    public static ApiException badSignature() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "BAD_SIGNATURE", "Bad signature",
+                "The bank alert signature was rejected.", null);
+    }
+
+    public static ApiException payloadTooLarge() {
+        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Payload too large",
+                "The body is over 64 KB.", null);
+    }
+
+    public static ApiException unroutable(String field) {
+        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNROUTABLE", "Unroutable", field, null);
+    }
+
+    public static ApiException notReleasable() {
+        return new ApiException(HttpStatus.CONFLICT, "NOT_RELEASABLE", "Not releasable",
+                "Release is refused.", null);
+    }
+
     public static ApiException rateLimited(int retryAfterSeconds) {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Rate limited",
                 "Too many sandbox requests.", retryAfterSeconds);

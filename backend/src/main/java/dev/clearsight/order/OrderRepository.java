@@ -1,28 +1,37 @@
 package dev.clearsight.order;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import dev.clearsight.audit.AuditLog;
 import dev.clearsight.bybit.MockBybitRepository;
 import dev.clearsight.jdbc.SqlTime;
 import dev.clearsight.money.Kobo;
+import dev.clearsight.rules.RulesEngine;
 
 @Repository
 public class OrderRepository {
 
     private final JdbcClient jdbc;
-    private final com.fasterxml.jackson.databind.ObjectMapper json;
+    private final ObjectMapper json;
+    private final AuditLog audit;
 
-    public OrderRepository(JdbcClient jdbc, com.fasterxml.jackson.databind.ObjectMapper json) {
+    public OrderRepository(JdbcClient jdbc, ObjectMapper json, AuditLog audit) {
         this.jdbc = jdbc;
         this.json = json;
+        this.audit = audit;
     }
 
     public record Projection(String id, Integer amountKobo, int bybitStatus, String state, String reason, int screenVersion) {
@@ -45,7 +54,8 @@ public class OrderRepository {
                 .optional();
     }
 
-    public void project(String sandboxId, MockBybitRepository.MockOrder order) {
+    @Transactional
+    public boolean project(String sandboxId, MockBybitRepository.MockOrder order) {
         boolean amountOk = true;
         Long kobo = null;
         try {
@@ -58,10 +68,10 @@ public class OrderRepository {
                 current.map(Projection::state).orElse(null),
                 amountOk,
                 order.status());
-        int version = current.map(Projection::screenVersion).orElse(0);
-        if (current.isEmpty() || decision.changed()) {
-            version = version + 1;
+        if (current.isPresent() && !decision.changed()) {
+            return false;
         }
+        int version = current.map(Projection::screenVersion).orElse(0) + 1;
         ObjectNode raw = json.createObjectNode();
         raw.put("demo", true);
         raw.put("simulated", true);
@@ -98,7 +108,8 @@ public class OrderRepository {
                     .param("raw", raw.toString())
                     .param("updatedAt", SqlTime.offset(Instant.now()))
                     .update();
-            return;
+            auditState(sandboxId, order.orderId(), null, decision);
+            return true;
         }
         jdbc.sql("""
                 update orders
@@ -121,11 +132,21 @@ public class OrderRepository {
                 .param("id", order.orderId())
                 .param("updatedAt", SqlTime.offset(Instant.now()))
                 .update();
+        auditState(sandboxId, order.orderId(), current.get().state(), decision);
+        return true;
+    }
+
+    private void auditState(String sandboxId, String orderId, String from, PollTransition.Decision decision) {
+        ObjectNode data = json.createObjectNode();
+        data.put("from", from);
+        data.put("to", decision.state());
+        data.put("reason", decision.reason());
+        audit.append(sandboxId, orderId, "SYSTEM", "STATE", data);
     }
 
     public List<StateOrder> list(String sandboxId) {
         return jdbc.sql("""
-                select id, amount_kobo, buyer_real_name, bybit_status, state, state_reason
+                select id, amount_kobo, buyer_real_name, bybit_status, state, state_reason, name_score
                 from orders
                 where sandbox_id = :sandboxId
                 order by id
@@ -137,8 +158,99 @@ public class OrderRepository {
                         rs.getString("buyer_real_name"),
                         rs.getInt("bybit_status"),
                         rs.getString("state"),
-                        rs.getString("state_reason")))
+                        rs.getString("state_reason"),
+                        rs.getObject("name_score") == null ? null : rs.getBigDecimal("name_score")))
                 .list();
+    }
+
+    public List<Candidate> candidates(String sandboxId) {
+        return jdbc.sql("""
+                select id, amount_kobo, buyer_real_name, bybit_status, state, bybit_created_at
+                from orders
+                where sandbox_id = :sandboxId
+                  and bybit_status in (10, 20)
+                  and state not in ('SAFE', 'RELEASED', 'CLOSED', 'RELEASED_EXTERNALLY')
+                """)
+                .param("sandboxId", sandboxId)
+                .query((rs, row) -> new Candidate(
+                        rs.getString("id"),
+                        rs.getObject("amount_kobo") == null ? null : rs.getLong("amount_kobo"),
+                        rs.getString("buyer_real_name"),
+                        rs.getInt("bybit_status"),
+                        rs.getString("state"),
+                        rs.getTimestamp("bybit_created_at").toInstant()))
+                .list();
+    }
+
+    public List<String> pollableIds(String sandboxId) {
+        return jdbc.sql("""
+                select id from orders
+                where sandbox_id = :sandboxId
+                  and state not in ('RELEASED', 'CLOSED', 'RELEASED_EXTERNALLY')
+                """)
+                .param("sandboxId", sandboxId)
+                .query(String.class)
+                .list();
+    }
+
+    public void markAmbiguous(String sandboxId, String orderId) {
+        jdbc.sql("""
+                update orders
+                set state = 'REVIEW', state_reason = 'AMBIGUOUS_AMOUNT', screen_version = screen_version + 1,
+                    updated_at = :updatedAt
+                where sandbox_id = :sandboxId and id = :id
+                """)
+                .param("updatedAt", SqlTime.offset(Instant.now()))
+                .param("sandboxId", sandboxId)
+                .param("id", orderId)
+                .update();
+    }
+
+    public void applyVerdict(String sandboxId, String orderId, String outcome, String reason, BigDecimal nameScore) {
+        jdbc.sql("""
+                update orders
+                set state = :state, state_reason = :reason, name_score = :score,
+                    screen_version = screen_version + 1, updated_at = :updatedAt
+                where sandbox_id = :sandboxId and id = :id
+                """)
+                .param("state", outcome)
+                .param("reason", reason, java.sql.Types.VARCHAR)
+                .param("score", nameScore)
+                .param("updatedAt", SqlTime.offset(Instant.now()))
+                .param("sandboxId", sandboxId)
+                .param("id", orderId)
+                .update();
+    }
+
+    public void saveVerdict(String sandboxId, String orderId, UUID creditId, RulesEngine.Verdict verdict) {
+        ArrayNode checks = json.createArrayNode();
+        for (RulesEngine.Check check : verdict.checks()) {
+            ObjectNode node = checks.addObject();
+            node.put("rule", check.rule());
+            node.put("result", check.result());
+            node.put("detail", check.detail());
+        }
+        jdbc.sql("""
+                insert into verdicts (id, sandbox_id, order_id, credit_id, outcome, name_score, checks)
+                values (:id, :sandboxId, :orderId, :creditId, :outcome, :score, cast(:checks as jsonb))
+                """)
+                .param("id", UUID.randomUUID())
+                .param("sandboxId", sandboxId)
+                .param("orderId", orderId)
+                .param("creditId", creditId)
+                .param("outcome", verdict.outcome())
+                .param("score", BigDecimal.valueOf(verdict.nameThousandths()).movePointLeft(3))
+                .param("checks", checks.toString())
+                .update();
+    }
+
+    public int verdictCount(String sandboxId, String orderId) {
+        return jdbc.sql("select count(*) from verdicts where sandbox_id = :sandboxId and order_id = :orderId")
+                .param("sandboxId", sandboxId)
+                .param("orderId", orderId)
+                .query(Long.class)
+                .single()
+                .intValue();
     }
 
     public int count(String sandboxId) {
@@ -155,7 +267,17 @@ public class OrderRepository {
             String buyer,
             int bybitStatus,
             String state,
-            String reason) {
+            String reason,
+            BigDecimal nameScore) {
+    }
+
+    public record Candidate(
+            String id,
+            Long amountKobo,
+            String buyer,
+            int bybitStatus,
+            String state,
+            Instant createdAt) {
     }
 
     public Optional<String> rawAmount(String sandboxId, String orderId) {
