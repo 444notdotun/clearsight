@@ -76,6 +76,9 @@ public class BankWebhookService {
             log.info("webhook duplicate reference={}", reference);
             return Map.of("duplicate", true);
         }
+        if (credits.count(sandboxId) >= 100) {
+            throw ApiException.limitReached("At most 100 bank credits in a sandbox.");
+        }
         String sessionId = text(data.path("metadata"), "session_id");
         long amount = data.path("amount").asLong();
         String sender = text(data.path("authorization"), "sender_name");

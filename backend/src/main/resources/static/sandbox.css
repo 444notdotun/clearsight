@@ -1,0 +1,93 @@
+:root {
+  color: #e7efe4;
+  background: #121814;
+  font-family: "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+
+body {
+  margin: 0;
+}
+
+.banner {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  background: #3d4a28;
+  color: #f3f6ea;
+  text-align: center;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.mark {
+  margin: 0;
+  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+}
+
+h1, h2 {
+  margin: 0.3rem 0 0.6rem;
+}
+
+.lede, #sandbox-line, #pair-line, #message {
+  color: #b7c9b4;
+}
+
+.panel, .order, #scenarios {
+  border: 1px solid #2a382c;
+  border-radius: 8px;
+  padding: 0.9rem;
+}
+
+form, .order {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+input, button {
+  font: inherit;
+  color: inherit;
+  background: #1b261e;
+  border: 1px solid #3e5344;
+  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.screen {
+  font-family: ui-monospace, monospace;
+}
+
+@media (max-width: 640px) {
+  li {
+    grid-template-columns: 1fr;
+  }
+}

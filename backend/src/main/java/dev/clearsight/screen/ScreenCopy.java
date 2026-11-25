@@ -80,6 +80,46 @@ public final class ScreenCopy {
         return built.substring(0, 19) + ".";
     }
 
+    public static String idFor(String state, String reason, boolean noticeSent, boolean armed) {
+        if (noticeSent && PollTransition.BLOCKED.equals(state)) {
+            return "S4b";
+        }
+        if (PollTransition.AWAITING_PAYMENT.equals(state) || PollTransition.CHECKING.equals(state)) {
+            return "S2";
+        }
+        if (PollTransition.BUYER_MARKED_PAID.equals(state)) {
+            return "S3";
+        }
+        if (PollTransition.BLOCKED.equals(state)) {
+            if ("R1".equals(reason)) {
+                return "S5";
+            }
+            if ("R3".equals(reason)) {
+                return "S6";
+            }
+            if ("R4".equals(reason)) {
+                return "S6b";
+            }
+            return "S4";
+        }
+        if (PollTransition.REVIEW.equals(state)) {
+            return "S7";
+        }
+        if (PollTransition.SAFE.equals(state)) {
+            return armed ? "S8c" : "S8";
+        }
+        if (PollTransition.RELEASED.equals(state)) {
+            return "S10";
+        }
+        if (PollTransition.RELEASED_EXTERNALLY.equals(state)) {
+            return "S10b";
+        }
+        if (PollTransition.RELEASE_FAILED.equals(state)) {
+            return "S11";
+        }
+        return "S1";
+    }
+
     public static Card empty() {
         return card("S1", "CLEARSIGHT", List.of("No open orders", "Swipe when one arrives"), "Double press: exit", true, null, null);
     }

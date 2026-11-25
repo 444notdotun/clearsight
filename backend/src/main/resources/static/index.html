@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clearsight sandbox</title>
+    <link rel="stylesheet" href="/sandbox.css" />
+  </head>
+  <body>
+    <p class="banner" id="banner">Demo: simulated Bybit and simulated bank. Clearsight never holds funds.</p>
+    <main>
+      <header>
+        <p class="mark">CLEARSIGHT</p>
+        <h1>Sandbox</h1>
+        <p class="lede">Create a sandbox, enter the pair code from the glasses, then run the six checks in order.</p>
+      </header>
+      <section class="panel">
+        <button type="button" id="create">Create sandbox</button>
+        <p id="sandbox-line"></p>
+        <form id="pair-form">
+          <label for="pair-code">Pair code</label>
+          <input id="pair-code" name="code" inputmode="numeric" autocomplete="off" maxlength="7" />
+          <button type="submit">Pair glasses</button>
+        </form>
+        <p id="pair-line"></p>
+      </section>
+      <section>
+        <h2>Scenarios</h2>
+        <ol id="scenarios"></ol>
+      </section>
+      <section>
+        <h2>Orders</h2>
+        <div id="orders"></div>
+      </section>
+      <p id="message" role="status"></p>
+    </main>
+    <script src="/sandbox.js"></script>
+  </body>
+</html>

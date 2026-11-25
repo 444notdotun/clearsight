@@ -113,6 +113,9 @@ public class SandboxService {
         if (mockOrders.find(sandboxId, orderId).isPresent()) {
             throw ApiException.validation("orderId");
         }
+        if (mockOrders.countOrders(sandboxId) >= 50) {
+            throw ApiException.limitReached("At most 50 orders in a sandbox.");
+        }
         mockOrders.insertCustom(sandboxId, orderId, buyer, quantity, amount, now);
         sandboxes.nudgePoll(sandboxId, now);
     }

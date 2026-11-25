@@ -114,6 +114,14 @@ public class MockBybitRepository {
                 .optional();
     }
 
+    public int countOrders(String sandboxId) {
+        Long count = jdbc.sql("select count(*) from mock_bybit_orders where sandbox_id = :sandboxId")
+                .param("sandboxId", sandboxId)
+                .query(Long.class)
+                .single();
+        return count.intValue();
+    }
+
     public int updateStatus(String sandboxId, String orderId, int status) {
         return jdbc.sql("""
                 update mock_bybit_orders set status = :status

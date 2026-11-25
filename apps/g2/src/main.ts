@@ -25,6 +25,7 @@ type ScreenModel = {
 }
 
 const probe = new URLSearchParams(window.location.search).get('probe') === '1'
+const capture = new URLSearchParams(window.location.search).get('capture') === '1'
 const api = new URLSearchParams(window.location.search).get('api') ?? 'http://127.0.0.1:18080'
 const exitMode = 1
 const tokenKey = 'clearsight.session'
@@ -135,6 +136,7 @@ async function pairLoop(): Promise<void> {
       return pairLoop()
     }
     const started = await response.json() as { pairingId: string; code: string }
+    if (capture) console.log('[clearsight] pair-code ' + started.code)
     await draw(pairScreen(started.code))
     setStatus('Pair code on the glasses.')
     for (;;) {

@@ -19,6 +19,7 @@ import dev.clearsight.money.Kobo;
 import dev.clearsight.order.OrderRepository;
 import dev.clearsight.order.PollTransition;
 import dev.clearsight.pairing.DeviceSessions;
+import dev.clearsight.screen.ScreenCopy;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -71,7 +72,7 @@ public class SandboxController {
             row.put("reason", order.reason());
             row.put("nameScore", order.nameScore());
             row.put("inRotation", PollTransition.inRotation(order.state()));
-            row.put("screen", PollTransition.screen(order.state()));
+            row.put("screen", ScreenCopy.idFor(order.state(), order.reason(), false, false));
             return row;
         }).toList();
         List<Map<String, Object>> unbound = credits.unbound(id).stream().map(credit -> {

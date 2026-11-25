@@ -15,15 +15,19 @@ public class SandboxRateLimiter {
     private final ConcurrentHashMap<String, Deque<Instant>> hits = new ConcurrentHashMap<>();
 
     public Optional<Integer> tryAcquire(String ipHash, Instant now, int limit) {
-        Deque<Instant> deque = hits.computeIfAbsent(ipHash, key -> new ArrayDeque<>());
+        return tryAcquire(ipHash, now, limit, Duration.ofHours(1));
+    }
+
+    public Optional<Integer> tryAcquire(String key, Instant now, int limit, Duration window) {
+        Deque<Instant> deque = hits.computeIfAbsent(key, ignored -> new ArrayDeque<>());
         synchronized (deque) {
-            Instant cutoff = now.minus(Duration.ofHours(1));
+            Instant cutoff = now.minus(window);
             while (!deque.isEmpty() && !deque.peekFirst().isAfter(cutoff)) {
                 deque.removeFirst();
             }
             if (deque.size() >= limit) {
                 Instant oldest = deque.peekFirst();
-                long seconds = Duration.between(now, oldest.plus(Duration.ofHours(1))).toSeconds();
+                long seconds = Duration.between(now, oldest.plus(window)).toSeconds();
                 return Optional.of((int) Math.max(seconds, 1));
             }
             deque.addLast(now);

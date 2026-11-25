@@ -85,6 +85,24 @@ public class DeviceSessions {
         return count > 0;
     }
 
+    public void focusLive(String sandboxId, String orderId, int screenVersion) {
+        jdbc.sql("""
+                update device_sessions
+                set focus_order_id = :orderId,
+                    focus_screen_version = :screenVersion,
+                    version = version + 1,
+                    armed_until = null,
+                    armed_order_id = null,
+                    armed_screen_version = null,
+                    press_started_at = null
+                where sandbox_id = :sandboxId and revoked_at is null
+                """)
+                .param("orderId", orderId)
+                .param("screenVersion", screenVersion)
+                .param("sandboxId", sandboxId)
+                .update();
+    }
+
     public void focus(String tokenHash, String orderId, int screenVersion) {
         jdbc.sql("""
                 update device_sessions

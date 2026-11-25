@@ -69,6 +69,14 @@ public class BankCreditRepository {
         }
     }
 
+    public int count(String sandboxId) {
+        Long count = jdbc.sql("select count(*) from bank_credits where sandbox_id = :sandboxId")
+                .param("sandboxId", sandboxId)
+                .query(Long.class)
+                .single();
+        return count.intValue();
+    }
+
     public boolean markProcessed(UUID id) {
         return jdbc.sql("""
                 update bank_credits set processed_at = now()

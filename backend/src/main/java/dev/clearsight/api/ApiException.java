@@ -108,6 +108,30 @@ public final class ApiException extends RuntimeException {
                 "The confirm window closed.", null);
     }
 
+    public static ApiException notReleased() {
+        return new ApiException(HttpStatus.CONFLICT, "NOT_RELEASED", "Not released",
+                "Evidence is available after release.", null);
+    }
+
+    public static ApiException scenarioBusy() {
+        return new ApiException(HttpStatus.CONFLICT, "SCENARIO_BUSY", "Scenario busy",
+                "Another scenario is still running.", null);
+    }
+
+    public static ApiException scenarioAlreadyRun() {
+        return new ApiException(HttpStatus.CONFLICT, "SCENARIO_ALREADY_RUN", "Scenario already run",
+                "This scenario already ran in this sandbox.", null);
+    }
+
+    public static ApiException scenarioOutOfOrder() {
+        return new ApiException(HttpStatus.CONFLICT, "SCENARIO_OUT_OF_ORDER", "Scenario out of order",
+                "Run the scenarios in page order.", null);
+    }
+
+    public static ApiException limitReached(String detail) {
+        return new ApiException(HttpStatus.CONFLICT, "LIMIT_REACHED", "Limit reached", detail, null);
+    }
+
     public HttpStatus status() {
         return status;
     }

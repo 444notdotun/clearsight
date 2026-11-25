@@ -32,6 +32,16 @@ Ran `tools/sim-e2e/probe.mjs` against `@evenrealities/evenhub-simulator@0.9.5` w
 | DOUBLE_CLICK | sysEvent | DOUBLE_CLICK_EVENT | TOUCH_EVENT_FROM_GLASSES_R |
 <!-- probe:end -->
 
+## S07 and S08
+
+Evidence is a zip of the five files plus `manifest.sha256`. `bank_credit.json` is the exact webhook body that was verified. The signature header travels in `order.json` and `verdict.json`, and a later check ignores the 300-second window so a seeded pack still verifies. A failed build is retried three times and does not change the order. The statement is labelled DEMO, says it is not legal advice, and does not mention a freeze. Accounts are shown as `****0902`.
+
+The simulator glasses framebuffer is green text on a transparent green field. `docs/screens/` keeps those frames composited onto black so the words can be read. The pixels are the simulator capture, not a redraw.
+
+The six scenarios run only in page order: buyer says paid (S3), name mismatch (S4), legit payment (S8), close match (S7), short payment (S5), reused payment (S6). A repeat is `SCENARIO_ALREADY_RUN`. A click while one is running is `SCENARIO_BUSY`. A skip is `SCENARIO_OUT_OF_ORDER`. Each step waits one second, then the screen must be back within the rest of the five-second budget. The page sets order text with `textContent` and the response CSP is `default-src 'self'`.
+
+Sandbox creation stays at 10 an hour per IP hash. Sandbox POSTs are capped at 30 a minute, and that counter is per sandbox. Webhook posts from outside loopback are capped at 60 a minute, keyed by the IP hash. Loopback self-calls are exempt. A sandbox holds at most 50 orders and 100 credits. CORS on `/api/v1/**` answers preflight with 204 and `Access-Control-Allow-Origin: *`.
+
 ## S05 and S06
 
 Pairing codes are stored as HMAC-SHA256. The session token is kept in plaintext only until the glasses poll that returns PAIRED, then that column is cleared. The operator and the glasses are different clients, so the token has to sit somewhere for that one poll. A second pairing revokes the previous session. Wrong-code rows are committed on their own, because a rejected confirm rolls back its request transaction.
