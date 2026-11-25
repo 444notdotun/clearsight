@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import dev.clearsight.api.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
@@ -23,6 +25,22 @@ import jakarta.servlet.http.HttpServletRequest;
 public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<ProblemDetail> api(ApiException ex, HttpServletRequest request) {
+        ProblemDetail detail = ProblemDetail.forStatus(ex.status());
+        detail.setType(URI.create("https://clearsight.dev/errors/" + ex.slug()));
+        detail.setTitle(ex.title());
+        detail.setDetail(ex.detailText());
+        detail.setInstance(URI.create(request.getRequestURI()));
+        detail.setProperty("code", ex.code());
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.status())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        if (ex.retryAfterSeconds() != null) {
+            response.header(HttpHeaders.RETRY_AFTER, ex.retryAfterSeconds().toString());
+        }
+        return response.body(detail);
+    }
 
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ProblemDetail> notFound(NoResourceFoundException ignored, HttpServletRequest request) {

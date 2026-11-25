@@ -2,7 +2,9 @@
 
 Clearsight is a solo entry for DoraHacks Heads Up: Even Realities (Track 03, Exchanges & Stocks). It puts one check on Even G2 glasses: a verdict for a Bybit P2P order, release locked until a simulated bank credit passes, then a one-gesture release and an evidence pack.
 
-This repository currently contains slice S01, the walking skeleton: a Spring Boot API with a Postgres baseline, and the G2 app shell. Every exchange and bank path is simulated. Clearsight never holds funds and does not call Bybit or a real bank.
+This repository currently contains S01 (walking skeleton) and S02 (sandboxes, a signed in-process Bybit mock, and the order poller). Every exchange and bank path is simulated. Clearsight never holds funds and does not call Bybit or a real bank.
+
+`POST /api/v1/sandboxes` returns a demo seller and a one-time `sbt_` token. The mock lives at `/bybit-mock` and only accepts calls signed with a secret derived for that sandbox.
 
 ## Run locally
 

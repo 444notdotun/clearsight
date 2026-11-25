@@ -12,6 +12,10 @@ spring:
     problemdetails:
       enabled: true
 
+clearsight:
+  trust-proxy: ${TRUST_PROXY:false}
+  poll-delay-ms: ${CLEARSIGHT_POLL_DELAY_MS:1000}
+
 server:
   port: ${PORT:8080}
   error:
@@ -36,4 +40,4 @@ management:
 info:
   app:
     name: clearsight
-    slice: S01
+    slice: S02
