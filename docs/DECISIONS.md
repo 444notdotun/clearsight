@@ -34,7 +34,7 @@ Ran `tools/sim-e2e/probe.mjs` against `@evenrealities/evenhub-simulator@0.9.5` w
 
 ## S07 and S08
 
-Evidence is a zip of the five files plus `manifest.sha256`. `bank_credit.json` is the exact webhook body that was verified. The signature header travels in `order.json` and `verdict.json`, and a later check ignores the 300-second window so a seeded pack still verifies. A failed build is retried three times and does not change the order. The statement is labelled DEMO, says it is not legal advice, and does not mention a freeze. Accounts are shown as `****0902`.
+Evidence is a zip of the five record files, a one-page `evidence.pdf`, and `manifest.sha256`. The PDF repeats the statement: DEMO, not legal advice, no freeze claim. `bank_credit.json` is the exact webhook body that was verified. The signature header travels in `order.json` and `verdict.json`, and a later check ignores the 300-second window so a seeded pack still verifies. A failed build is retried three times and does not change the order. The statement is labelled DEMO, says it is not legal advice, and does not mention a freeze. Accounts are shown as `****0902`.
 
 The simulator glasses framebuffer is green text on a transparent green field. `docs/screens/` keeps those frames composited onto black so the words can be read. The pixels are the simulator capture, not a redraw.
 

@@ -6,6 +6,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,7 +35,7 @@ public class EvidenceService {
     private static final DateTimeFormatter WAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'WAT'")
             .withZone(ZoneId.of("Africa/Lagos"));
     private static final List<String> FILES = List.of(
-            "order.json", "bank_credit.json", "verdict.json", "check_log.jsonl", "statement.txt");
+            "order.json", "bank_credit.json", "verdict.json", "check_log.jsonl", "statement.txt", "evidence.pdf");
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
@@ -144,7 +145,9 @@ public class EvidenceService {
         files.put("bank_credit.json", credit.rawBody());
         files.put("verdict.json", verdictJson(order, credit, verdict.orElse(null)));
         files.put("check_log.jsonl", checkLog(order, verdict.orElse(null)));
-        files.put("statement.txt", statement(order, credit).getBytes(StandardCharsets.UTF_8));
+        String prose = statement(order, credit);
+        files.put("statement.txt", prose.getBytes(StandardCharsets.UTF_8));
+        files.put("evidence.pdf", EvidencePdf.onePage(pdfLines(prose)));
         String manifest = manifest(files);
         return new Built(zip(files, manifest), manifest);
     }
@@ -240,6 +243,14 @@ public class EvidenceService {
                 credit.sender(),
                 WAT.format(credit.paidAt()),
                 credit.reference());
+    }
+
+    private static List<String> pdfLines(String statement) {
+        List<String> lines = new ArrayList<>();
+        for (String line : statement.split("\n")) {
+            lines.add(line);
+        }
+        return lines;
     }
 
     private String manifest(Map<String, byte[]> files) {

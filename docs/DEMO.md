@@ -67,7 +67,7 @@ cd pack
 sha256sum -c manifest.sha256
 ```
 
-All five lines should end in OK. Then:
+Every line, including `evidence.pdf`, should end in OK. Then:
 
 ```
 printf 'x' | dd of=order.json bs=1 seek=20 conv=notrunc

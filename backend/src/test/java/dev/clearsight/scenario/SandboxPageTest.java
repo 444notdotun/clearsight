@@ -97,7 +97,19 @@ class SandboxPageTest {
                 .start();
         String output = new String(check.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertThat(check.waitFor()).isZero();
-        assertThat(output).contains("order.json: OK", "bank_credit.json: OK", "verdict.json: OK", "check_log.jsonl: OK", "statement.txt: OK");
+        assertThat(output).contains(
+                "order.json: OK",
+                "bank_credit.json: OK",
+                "verdict.json: OK",
+                "check_log.jsonl: OK",
+                "statement.txt: OK",
+                "evidence.pdf: OK");
+        String manifest = Files.readString(dir.resolve("manifest.sha256"));
+        assertThat(manifest).contains("evidence.pdf");
+        byte[] pdf = Files.readAllBytes(dir.resolve("evidence.pdf"));
+        String pdfText = new String(pdf, StandardCharsets.ISO_8859_1);
+        assertThat(pdfText).startsWith("%PDF-1.4").contains("/Count 1").contains("DEMO").contains("Not legal advice");
+        assertThat(pdfText.toLowerCase()).doesNotContain("freeze");
         byte[] credit = Files.readAllBytes(dir.resolve("bank_credit.json"));
         String signature = json.readTree(dir.resolve("order.json").toFile()).get("signatureHeader").asText();
         assertThat(webhooks.reverify(credit, signature)).isTrue();
