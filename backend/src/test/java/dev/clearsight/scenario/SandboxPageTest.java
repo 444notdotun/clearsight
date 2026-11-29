@@ -35,8 +35,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import dev.clearsight.bank.BankWebhookService;
-import dev.clearsight.sandbox.DemoFixtures;
+import dev.clearsight.service.BankWebhookService;
+import dev.clearsight.data.model.DemoFixtures;
 import dev.clearsight.support.TestSecrets;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)

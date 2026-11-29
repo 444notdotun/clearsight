@@ -1,5 +1,8 @@
 package dev.clearsight.sandbox;
 
+import dev.clearsight.data.model.DemoFixtures;
+import dev.clearsight.service.impl.ExpiredSandboxCleaner;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
@@ -36,7 +39,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import dev.clearsight.bybit.BybitSigner;
+import dev.clearsight.client.BybitSigner;
 import dev.clearsight.crypto.Hmacs;
 import dev.clearsight.support.TestSecrets;
 import org.slf4j.LoggerFactory;

@@ -36,8 +36,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import dev.clearsight.bybit.BybitClient;
-import dev.clearsight.bybit.MockBybitRepository;
+import dev.clearsight.client.BybitClient;
+import dev.clearsight.data.repository.MockBybitRepository;
 import dev.clearsight.support.TestSecrets;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
